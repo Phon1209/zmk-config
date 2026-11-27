@@ -5,6 +5,7 @@ config OSK54_STATUS_LED
     help
       Briefly flash the connection state at startup and when it changes:
       green for the split connection, blue for the active Bluetooth host on
-      the central half, and red when the split is disconnected. Turn off
-      after 500 ms while continuing to monitor connections. The status LED
+      the central half. Keep red continuously on while the split is
+      disconnected. Connected channels turn off after 500 ms while continuing
+      to monitor connections. The status LED
       keymap behavior also shows the current state while held on both halves.

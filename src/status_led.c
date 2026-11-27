@@ -69,8 +69,8 @@ static void update_leds(struct k_work *work) {
         return;
     }
 
-    // Flash the current state for 500 ms at startup and on connection changes.
-    // Continue polling silently so transitions are detected within 100 ms.
+    // Flash connected channels for 500 ms at startup and on connection changes.
+    // Keep disconnected red on; polling detects transitions within 100 ms.
     bool linked = split_connected();
 #if IS_ENABLED(CONFIG_ZMK_SPLIT_ROLE_CENTRAL)
     bool host = zmk_ble_active_profile_is_connected();
@@ -86,13 +86,13 @@ static void update_leds(struct k_work *work) {
         flash_until = now + 500;
     }
     bool held = atomic_get(&status_held);
-    // Holding shows live status continuously; releasing ends that display.
+    // Holding shows connected channels continuously; releasing ends that display.
     if (held) {
         flash_until = now;
     }
     bool flashing = held || now < flash_until;
     gpio_pin_set_dt(&green, flashing && linked);
-    gpio_pin_set_dt(&red, flashing && !linked);
+    gpio_pin_set_dt(&red, !linked);
     gpio_pin_set_dt(&blue, flashing && host);
 #if !IS_ENABLED(CONFIG_ZMK_SPLIT_ROLE_CENTRAL)
     if (lost_link) {

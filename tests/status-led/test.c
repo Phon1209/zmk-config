@@ -33,7 +33,7 @@ int main(void) {
             activity = ZMK_ACTIVITY_ACTIVE; state_known = false;
             for (int tick = 0; tick < 40; tick++) {
                 update_leds(NULL);
-                check_output(tick < 5 && !linked, tick < 5 && linked,
+                check_output(!linked, tick < 5 && linked,
                              tick < 5 && host);
                 assert(scheduled == 100);
                 uptime += 100;
@@ -52,28 +52,29 @@ int main(void) {
             assert(status_led_driver_api.binding_released(&binding, event) == ZMK_BEHAVIOR_OPAQUE);
             assert(scheduled == 0);
             update_leds(NULL);
-            check_output(false, false, false);
+            check_output(linked, false, false);
             uptime += 1000; update_leds(NULL);
-            check_output(false, false, false);
+            check_output(linked, false, false);
             // A new hold must show the status again without a connection change.
             status_led_driver_api.binding_pressed(&binding, event);
             update_leds(NULL);
             check_output(linked, !linked, !host);
             status_led_driver_api.binding_released(&binding, event);
             update_leds(NULL);
-            check_output(false, false, false);
+            check_output(linked, false, false);
         }
     }
-    // Losing the split must not leave the right LED stuck waiting for release.
+    // Losing the split clears the right hold but keeps its red warning on.
     set_link(true); host_connected = false; update_leds(NULL);
     status_led_driver_api.binding_pressed(&binding, event);
     update_leds(NULL);
     set_link(false); update_leds(NULL);
     uptime += 1000; update_leds(NULL);
-    check_output(CONFIG_ZMK_SPLIT_ROLE_CENTRAL, false, false);
+    check_output(true, false, false);
+    assert(atomic_get(&status_held) == CONFIG_ZMK_SPLIT_ROLE_CENTRAL);
     status_led_driver_api.binding_released(&binding, event);
     update_leds(NULL);
-    check_output(false, false, false);
+    check_output(true, false, false);
     set_link(true); update_leds(NULL);
     set_link(false); host_connected = false; update_leds(NULL);
     check_output(true, false, false);
@@ -108,13 +109,15 @@ int main(void) {
     activity = ZMK_ACTIVITY_IDLE;
     activity_changed(NULL); update_leds(NULL);
     uptime += 500; update_leds(NULL);
-    check_output(false, false, false);
-    // Typing after idle must not flash an unchanged connection again.
+    check_output(true, false, false);
+    // Red stays on through idle and typing while the split is disconnected.
     activity = ZMK_ACTIVITY_ACTIVE;
     activity_changed(NULL); update_leds(NULL);
-    check_output(false, false, false);
+    check_output(true, false, false);
     set_link(true); update_leds(NULL);
     check_output(false, true, false);
+    set_link(false); update_leds(NULL);
+    check_output(true, false, false);
     activity = ZMK_ACTIVITY_SLEEP;
     int count = schedule_count;
     activity_changed(NULL);
@@ -130,6 +133,10 @@ int main(void) {
     activity_changed(NULL);
     assert(schedule_count == count + 1 && scheduled == 0);
     update_leds(NULL);
+    check_output(true, false, false);
+    uptime += 500; update_leds(NULL);
+    check_output(true, false, false);
+    set_link(true); update_leds(NULL);
     check_output(false, true, false);
     uptime += 500; update_leds(NULL);
     check_output(false, false, false);

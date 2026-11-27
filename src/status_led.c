@@ -1,8 +1,6 @@
 // SPDX-License-Identifier: MIT
 
-#define DT_DRV_COMPAT osk54_behavior_status_led
-
-#include <drivers/behavior.h>
+#include "status_led.h"
 #include <errno.h>
 #include <stdbool.h>
 #include <zephyr/drivers/gpio.h>
@@ -105,43 +103,15 @@ static void update_leds(struct k_work *work) {
     k_work_reschedule(&led_work, K_MSEC(100));
 }
 
-#if DT_HAS_COMPAT_STATUS_OKAY(DT_DRV_COMPAT)
-static int status_led_pressed(struct zmk_behavior_binding *binding,
-                              struct zmk_behavior_binding_event event) {
-    ARG_UNUSED(binding);
-    ARG_UNUSED(event);
+int osk54_status_led_set(bool held) {
     if (!ready) {
         return -ENODEV;
     }
     // Let the worker own the connection snapshot and flash deadline.
-    atomic_set(&status_held, 1);
+    atomic_set(&status_held, held);
     k_work_reschedule(&led_work, K_NO_WAIT);
-    return ZMK_BEHAVIOR_OPAQUE;
+    return 0;
 }
-
-static int status_led_released(struct zmk_behavior_binding *binding,
-                               struct zmk_behavior_binding_event event) {
-    ARG_UNUSED(binding);
-    ARG_UNUSED(event);
-    atomic_set(&status_held, 0);
-    if (ready) {
-        k_work_reschedule(&led_work, K_NO_WAIT);
-    }
-    return ZMK_BEHAVIOR_OPAQUE;
-}
-
-static const struct behavior_driver_api status_led_driver_api = {
-    .binding_pressed = status_led_pressed,
-    .binding_released = status_led_released,
-    .locality = BEHAVIOR_LOCALITY_GLOBAL,
-#if IS_ENABLED(CONFIG_ZMK_BEHAVIOR_METADATA)
-    .get_parameter_metadata = zmk_behavior_get_empty_param_metadata,
-#endif
-};
-
-BEHAVIOR_DT_INST_DEFINE(0, NULL, NULL, NULL, NULL, POST_KERNEL,
-                        CONFIG_KERNEL_INIT_PRIORITY_DEFAULT, &status_led_driver_api);
-#endif
 
 static int activity_changed(const zmk_event_t *event) {
     ARG_UNUSED(event);

@@ -4,6 +4,7 @@
 #include <stdbool.h>
 #include <stdint.h>
 #define IS_ENABLED(x) (x)
+#define CONFIG_OSK54_STATUS_LED 1
 #define CONFIG_ZMK_LOG_LEVEL 0
 #define CONFIG_APPLICATION_INIT_PRIORITY 90
 #define CONFIG_ZMK_BEHAVIOR_METADATA 1

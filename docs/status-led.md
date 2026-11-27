@@ -49,7 +49,7 @@ The GPIO mapping follows the existing shield overlays and Seeed's board
 variant: red P0.26, green P0.30, blue P0.06, all active low. Explicit aliases
 avoid the swapped green/blue labels in the older Zephyr board definition.
 
-The implementation is in `src/status_led.c`, with root `Kconfig` and
+The implementation is in `src/status_led.c` and `src/behavior_status_led.c`, with root `Kconfig` and
 `CMakeLists.txt` integration registered by `zephyr/module.yml`.
 `config/osk54.conf` enables the feature, and both shield overlays define LED
 aliases.
@@ -73,3 +73,9 @@ the existing GitHub Actions firmware build remains necessary before flashing.
 
 To disable the indicators, set `CONFIG_OSK54_STATUS_LED=n` in
 `config/osk54.conf` and rebuild both halves.
+The status behavior remains registered when indicators are disabled, so holding
+Magic still activates the layer. The keymap declares the behavior unconditionally:
+Zephyr processes devicetree before Kconfig settings are available, so guarding
+keymap bindings with `CONFIG_OSK54_STATUS_LED` would silently remove the action.
+The local checks also preprocess the keymap without Kconfig macros to verify
+that the Magic hold retains its status binding.

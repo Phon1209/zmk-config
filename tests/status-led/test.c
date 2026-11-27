@@ -1,5 +1,6 @@
 #include "common.h"
 #include "../../src/status_led.c"
+#include "../../src/behavior_status_led.c"
 
 static void set_link(bool linked) {
     peripheral_connected = linked;

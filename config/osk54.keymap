@@ -7,10 +7,6 @@
 #include <dt-bindings/zmk/outputs.h>
 #include <dt-bindings/zmk/rgb.h>
 
-#ifndef CONFIG_OSK54_STATUS_LED
-#define status_led none
-#endif
-
 // ╔═══════════════════════════════════════════════════════════════════════════╗
 // ║ Layer Numbering for convenience later                                     ║
 // ╚═══════════════════════════════════════════════════════════════════════════╝
@@ -389,13 +385,11 @@ combos {
 
 behaviors {
 
-#ifdef CONFIG_OSK54_STATUS_LED
     status_led: status_led {
         compatible = "osk54,behavior-status-led";
         display-name = "Show connection status";
         #binding-cells = <0>;
     };
-#endif
 
     //////////////////////////////////////////////////////////////////////////
     //

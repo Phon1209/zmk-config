@@ -1,0 +1,8 @@
+config OSK54_STATUS_LED
+    bool "OSK54 onboard split and host connection indicators"
+    depends on ZMK_SPLIT && ZMK_SPLIT_BLE
+    select GPIO
+    help
+      Show solid green for the split connection on both halves and solid blue
+      for the active Bluetooth host on the central half. Pulse red while the
+      split connection is disconnected.

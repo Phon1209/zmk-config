@@ -15,7 +15,7 @@ def main():
         for line in source.read_text().splitlines():
             if line.startswith("#include <"):
                 header = line.split("<", 1)[1].split(">", 1)[0]
-                if header.startswith(("zephyr/", "zmk/")):
+                if header.startswith(("zephyr/", "zmk/", "drivers/")):
                     stub = scratch / header
                     stub.parent.mkdir(parents=True, exist_ok=True)
                     stub.write_text("")

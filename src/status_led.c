@@ -1,5 +1,8 @@
 // SPDX-License-Identifier: MIT
 
+#define DT_DRV_COMPAT osk54_behavior_status_led
+
+#include <drivers/behavior.h>
 #include <errno.h>
 #include <stdbool.h>
 #include <zephyr/drivers/gpio.h>
@@ -7,6 +10,7 @@
 #include <zephyr/kernel.h>
 #include <zephyr/logging/log.h>
 #include <zephyr/sys/iterable_sections.h>
+#include <zephyr/sys/atomic.h>
 #include <zmk/activity.h>
 #include <zmk/event_manager.h>
 #include <zmk/events/activity_state_changed.h>
@@ -24,7 +28,11 @@ static const struct gpio_dt_spec red = GPIO_DT_SPEC_GET(DT_ALIAS(osk54_red_led),
 static const struct gpio_dt_spec green = GPIO_DT_SPEC_GET(DT_ALIAS(osk54_green_led), gpios);
 static const struct gpio_dt_spec blue = GPIO_DT_SPEC_GET(DT_ALIAS(osk54_blue_led), gpios);
 static bool ready;
-static unsigned int phase;
+static bool state_known;
+static bool previous_split;
+static bool previous_host;
+static int64_t flash_until;
+static atomic_t status_held;
 
 static bool split_connected(void) {
 #if IS_ENABLED(CONFIG_ZMK_SPLIT_ROLE_CENTRAL)
@@ -58,30 +66,95 @@ static void update_leds(struct k_work *work) {
     ARG_UNUSED(work);
     if (zmk_activity_get_state() == ZMK_ACTIVITY_SLEEP) {
         all_off();
-        phase = 0;
+        state_known = false;
+        atomic_set(&status_held, 0);
         return;
     }
 
-    // Keep connected channels continuously on. Only disconnected red pulses:
-    // 100 ms on, 1900 ms off. Polling updates connection changes within 100 ms.
+    // Flash the current state for 500 ms at startup and on connection changes.
+    // Continue polling silently so transitions are detected within 100 ms.
     bool linked = split_connected();
-    gpio_pin_set_dt(&green, linked);
-    gpio_pin_set_dt(&red, !linked && phase == 0);
 #if IS_ENABLED(CONFIG_ZMK_SPLIT_ROLE_CENTRAL)
-    gpio_pin_set_dt(&blue, zmk_ble_active_profile_is_connected());
+    bool host = zmk_ble_active_profile_is_connected();
 #else
-    gpio_pin_set_dt(&blue, 0);
+    bool host = false;
+    bool lost_link = state_known && previous_split && !linked;
 #endif
-    phase = linked ? 0 : (phase + 1) % 20;
+    int64_t now = k_uptime_get();
+    if (!state_known || linked != previous_split || host != previous_host) {
+        state_known = true;
+        previous_split = linked;
+        previous_host = host;
+        flash_until = now + 500;
+    }
+    bool held = atomic_get(&status_held);
+    // Holding shows live status continuously; releasing ends that display.
+    if (held) {
+        flash_until = now;
+    }
+    bool flashing = held || now < flash_until;
+    gpio_pin_set_dt(&green, flashing && linked);
+    gpio_pin_set_dt(&red, flashing && !linked);
+    gpio_pin_set_dt(&blue, flashing && host);
+#if !IS_ENABLED(CONFIG_ZMK_SPLIT_ROLE_CENTRAL)
+    if (lost_link) {
+        // The central cannot send a release over a disconnected split link.
+        atomic_set(&status_held, 0);
+    }
+#endif
     k_work_reschedule(&led_work, K_MSEC(100));
 }
+
+#if DT_HAS_COMPAT_STATUS_OKAY(DT_DRV_COMPAT)
+static int status_led_pressed(struct zmk_behavior_binding *binding,
+                              struct zmk_behavior_binding_event event) {
+    ARG_UNUSED(binding);
+    ARG_UNUSED(event);
+    if (!ready) {
+        return -ENODEV;
+    }
+    // Let the worker own the connection snapshot and flash deadline.
+    atomic_set(&status_held, 1);
+    k_work_reschedule(&led_work, K_NO_WAIT);
+    return ZMK_BEHAVIOR_OPAQUE;
+}
+
+static int status_led_released(struct zmk_behavior_binding *binding,
+                               struct zmk_behavior_binding_event event) {
+    ARG_UNUSED(binding);
+    ARG_UNUSED(event);
+    atomic_set(&status_held, 0);
+    if (ready) {
+        k_work_reschedule(&led_work, K_NO_WAIT);
+    }
+    return ZMK_BEHAVIOR_OPAQUE;
+}
+
+static const struct behavior_driver_api status_led_driver_api = {
+    .binding_pressed = status_led_pressed,
+    .binding_released = status_led_released,
+    .locality = BEHAVIOR_LOCALITY_GLOBAL,
+#if IS_ENABLED(CONFIG_ZMK_BEHAVIOR_METADATA)
+    .get_parameter_metadata = zmk_behavior_get_empty_param_metadata,
+#endif
+};
+
+BEHAVIOR_DT_INST_DEFINE(0, NULL, NULL, NULL, NULL, POST_KERNEL,
+                        CONFIG_KERNEL_INIT_PRIORITY_DEFAULT, &status_led_driver_api);
+#endif
 
 static int activity_changed(const zmk_event_t *event) {
     ARG_UNUSED(event);
     if (ready) {
-        // The worker turns LEDs off and stops scheduling when asleep.
-        // An activity event restarts it on wake without changing sleep policy.
-        k_work_reschedule(&led_work, K_NO_WAIT);
+        if (zmk_activity_get_state() == ZMK_ACTIVITY_SLEEP) {
+            // ZMK may power off before queued work can run.
+            k_work_cancel_delayable(&led_work);
+            all_off();
+            state_known = false;
+            atomic_set(&status_held, 0);
+        } else {
+            k_work_reschedule(&led_work, K_NO_WAIT);
+        }
     }
     return ZMK_EV_EVENT_BUBBLE;
 }

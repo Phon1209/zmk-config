@@ -7,6 +7,10 @@
 #include <dt-bindings/zmk/outputs.h>
 #include <dt-bindings/zmk/rgb.h>
 
+#ifndef CONFIG_OSK54_STATUS_LED
+#define status_led none
+#endif
+
 // ╔═══════════════════════════════════════════════════════════════════════════╗
 // ║ Layer Numbering for convenience later                                     ║
 // ╚═══════════════════════════════════════════════════════════════════════════╝
@@ -140,6 +144,18 @@
 
 / {
     macros {
+        magic_layer: magic_layer {
+            compatible = "zmk,behavior-macro-one-param";
+            #binding-cells = <1>;
+            wait-ms = <0>;
+            bindings = <&macro_press>,
+                       <&macro_param_1to1>, <&mo MACRO_PLACEHOLDER>,
+                       <&status_led>,
+                       <&macro_pause_for_release>,
+                       <&macro_release>,
+                       <&status_led>,
+                       <&macro_param_1to1>, <&mo MACRO_PLACEHOLDER>;
+        };
         bt_0: bt_0 {
             label = "BT_0";
             compatible = "zmk,behavior-macro";
@@ -372,6 +388,14 @@ combos {
 };
 
 behaviors {
+
+#ifdef CONFIG_OSK54_STATUS_LED
+    status_led: status_led {
+        compatible = "osk54,behavior-status-led";
+        display-name = "Show connection status";
+        #binding-cells = <0>;
+    };
+#endif
 
     //////////////////////////////////////////////////////////////////////////
     //
@@ -3259,6 +3283,14 @@ behaviors {
         #binding-cells = <2>;
         bindings = <&mo>, <&kp>;
     };
+    magic_thumb: magic_thumb_layer_access {
+        compatible = "zmk,behavior-hold-tap";
+        flavor = THUMB_HOLDING_TYPE;
+        tapping-term-ms = <THUMB_HOLDING_TIME>;
+        quick-tap-ms = <THUMB_REPEAT_DECAY>;
+        #binding-cells = <2>;
+        bindings = <&magic_layer>, <&kp>;
+    };
     space: thumb_layer_access_spacebar {
         compatible = "zmk,behavior-hold-tap";
         flavor = SPACE_HOLDING_TYPE;
@@ -3629,7 +3661,7 @@ macros {
             &kp LSHFT   &kp G     &kp X     &kp J     &kp K     &kp MINUS      &kp FSLH   &kp R     &kp M     &kp F     &kp P   &kp RSHFT
         // +-----------------------------------------------------------+     +-----------------------------------------------------------+
         // |                             |   DEL   |  BKSP   |   ESC   |     |  RET    |  SPACE  |  TAB    |                             |
-&thumb LAYER_Function DELETE  &thumb LAYER_Cursor BACKSPACE  &thumb LAYER_Number ESC        &thumb LAYER_Magic RET  &space LAYER_Symbol SPACE   &kp TAB       
+&thumb LAYER_Function DELETE  &thumb LAYER_Cursor BACKSPACE  &thumb LAYER_Number ESC        &magic_thumb LAYER_Magic RET  &space LAYER_Symbol SPACE   &kp TAB
         // +-----------------------------------------------------------+     +-----------------------------------------------------------+
             >;
         };
@@ -3843,7 +3875,7 @@ macros {
             bindings = <
         // +-----------------------------------------------------------+     +-----------------------------------------------------------+
         // |         |         |         |         |         |         |     |         |         |         |         |         |         |
-              &none     &none     &none     &none     &none     &none           &none     &none     &none     &none     &none     &none   
+              &none     &none     &none     &none     &none     &none           &none     &none     &none     &none     &none     &none
         // +-----------------------------------------------------------+     +-----------------------------------------------------------+
         // |         |         |         |         |         |         |     |         |         |         |         |         |         |
               &none     &none     &none    &bl_clr  &bl_clra    &none           &none     &none    &bl_clr  &bl_clra    &none     &none   

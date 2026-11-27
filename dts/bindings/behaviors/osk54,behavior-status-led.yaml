@@ -1,0 +1,7 @@
+# SPDX-License-Identifier: MIT
+
+description: Show live onboard split and Bluetooth host connection status while held
+
+compatible: "osk54,behavior-status-led"
+
+include: zero_param.yaml

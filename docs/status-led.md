@@ -4,19 +4,34 @@ This repository includes onboard connection indicators for the OSK54 running
 ZMK v0.3. They use each XIAO nRF52840's onboard RGB LED, so no soldering or PCB
 changes are needed.
 
-The RGB LED shows each connection independently:
+The RGB LED flashes the current connection state for 500 ms at startup and
+whenever the split or active Bluetooth host connection changes, then turns off:
 
 | LED | Meaning |
 | --- | --- |
-| Solid green on both halves | The split link is connected |
-| Pulsing red, 100 ms every two seconds | The split link is disconnected |
-| Solid blue on the left half | The left half's active Bluetooth host profile is connected |
+| Green flash on both halves | The split link is connected |
+| Red flash | The split link is disconnected |
+| Blue flash on the left half | The left half's active Bluetooth host profile is connected |
 
-On the left half, green and blue combine into solid cyan when both connections
-are active. When only the host is connected, blue remains on and the red pulses
-briefly combine with it into magenta. The right half only indicates the split
-connection. Connection state is refreshed every 100 ms without turning off the
-connected channels between updates.
+On the left half, green and blue combine into a cyan flash when both connections
+are active. When only the host is connected, red and blue combine into magenta.
+If the host disconnects while the split remains connected, the left flashes
+green. The right half only indicates the split connection. Connection state is
+checked every 100 ms. A change during a flash restarts its 500 ms duration.
+There are no recurring pulses while the connection state stays unchanged;
+typing or returning from idle does not trigger another flash.
+
+To check the status on demand, hold the right Enter/Magic thumb key. Once its
+hold activates the Magic layer, both halves show their current status for as
+long as you hold it, updating if a connection changes. Releasing it turns that
+display off. Tapping the key still sends Enter, with the same hold/tap timing.
+No second keypress is needed. The reusable `&status_led` behavior takes no
+parameters and appears as "Show connection status" in ZMK Studio.
+
+The status hold runs on both halves through the split connection. If the split
+is disconnected, the right key cannot reach the central to activate the Magic
+layer or status display. Each half still flashes automatically when its split
+connection changes.
 
 The left half is the central. Its split indicator reads ZMK's split transport
 status, independently of the Bluetooth host profile. The right half reads
@@ -25,9 +40,10 @@ key events are successfully delivered; disagreement between the two halves is
 useful diagnostic information. The blue channel reports BLE even when USB is the
 selected output, and its absence does not indicate a USB failure.
 
-LEDs turn off during ZMK sleep and resume on wake. No light can also mean
-no power or firmware without this feature. Solid LEDs consume more battery
-power than the previous short connection pulses.
+LEDs turn off immediately on a ZMK sleep event and show the current state again
+on wake. Normally, no light means the last flash has finished; it can also mean
+no power or firmware without this feature. Brief flashes reduce LED power use
+compared with continuously lit indicators.
 
 The GPIO mapping follows the existing shield overlays and Seeed's board
 variant: red P0.26, green P0.30, blue P0.06, all active low. Explicit aliases
@@ -46,9 +62,12 @@ Hardware connection testing and flashing are deferred.
 
 Validation: run `python3 tests/status-led/run.py` from the repository root
 (requires Python 3 and a C compiler named `cc`). This compiles the actual indicator
-source for both roles and checks independent split/host states, steady connected
-channels, red pulse timing, connection transitions, unavailable transports, GPIO
-initialization failures, and sleep/wake behavior using simulated Zephyr APIs. This is not a full ZMK firmware
+source for both roles and checks independent split/host states, flash timing,
+quiet unchanged connections, transitions during a flash, unavailable transports,
+GPIO initialization failures, and idle/sleep/wake behavior using simulated
+Zephyr APIs. It also checks status holds beyond 500 ms, live connection changes
+during a hold, repeated holds, key release, and requests while asleep or before
+GPIO initialization. This is not a full ZMK firmware
 build. No Zephyr toolchain is installed locally, and Docker access was denied;
 the existing GitHub Actions firmware build remains necessary before flashing.
 

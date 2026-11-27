@@ -3,6 +3,8 @@ config OSK54_STATUS_LED
     depends on ZMK_SPLIT && ZMK_SPLIT_BLE
     select GPIO
     help
-      Show solid green for the split connection on both halves and solid blue
-      for the active Bluetooth host on the central half. Pulse red while the
-      split connection is disconnected.
+      Briefly flash the connection state at startup and when it changes:
+      green for the split connection, blue for the active Bluetooth host on
+      the central half, and red when the split is disconnected. Turn off
+      after 500 ms while continuing to monitor connections. The status LED
+      keymap behavior also shows the current state while held on both halves.

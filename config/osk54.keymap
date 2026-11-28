@@ -140,6 +140,18 @@
 
 / {
     macros {
+        magic_layer: magic_layer {
+            compatible = "zmk,behavior-macro-one-param";
+            #binding-cells = <1>;
+            wait-ms = <0>;
+            bindings = <&macro_press>,
+                       <&macro_param_1to1>, <&mo MACRO_PLACEHOLDER>,
+                       <&status_led>,
+                       <&macro_pause_for_release>,
+                       <&macro_release>,
+                       <&status_led>,
+                       <&macro_param_1to1>, <&mo MACRO_PLACEHOLDER>;
+        };
         bt_0: bt_0 {
             label = "BT_0";
             compatible = "zmk,behavior-macro";
@@ -372,6 +384,12 @@ combos {
 };
 
 behaviors {
+
+    status_led: status_led {
+        compatible = "osk54,behavior-status-led";
+        display-name = "Show connection status";
+        #binding-cells = <0>;
+    };
 
     //////////////////////////////////////////////////////////////////////////
     //
@@ -3259,6 +3277,14 @@ behaviors {
         #binding-cells = <2>;
         bindings = <&mo>, <&kp>;
     };
+    magic_thumb: magic_thumb_layer_access {
+        compatible = "zmk,behavior-hold-tap";
+        flavor = THUMB_HOLDING_TYPE;
+        tapping-term-ms = <THUMB_HOLDING_TIME>;
+        quick-tap-ms = <THUMB_REPEAT_DECAY>;
+        #binding-cells = <2>;
+        bindings = <&magic_layer>, <&kp>;
+    };
     space: thumb_layer_access_spacebar {
         compatible = "zmk,behavior-hold-tap";
         flavor = SPACE_HOLDING_TYPE;
@@ -3629,7 +3655,7 @@ macros {
             &kp LSHFT   &kp G     &kp X     &kp J     &kp K     &kp MINUS      &kp FSLH   &kp R     &kp M     &kp F     &kp P   &kp RSHFT
         // +-----------------------------------------------------------+     +-----------------------------------------------------------+
         // |                             |   DEL   |  BKSP   |   ESC   |     |  RET    |  SPACE  |  TAB    |                             |
-&thumb LAYER_Function DELETE  &thumb LAYER_Cursor BACKSPACE  &thumb LAYER_Number ESC        &thumb LAYER_Magic RET  &space LAYER_Symbol SPACE   &kp TAB       
+&thumb LAYER_Function DELETE  &thumb LAYER_Cursor BACKSPACE  &thumb LAYER_Number ESC        &magic_thumb LAYER_Magic RET  &space LAYER_Symbol SPACE   &kp TAB
         // +-----------------------------------------------------------+     +-----------------------------------------------------------+
             >;
         };
@@ -3800,14 +3826,14 @@ macros {
         layer_Function {
             bindings = <
         // +-----------------------------------------------------------+     +-----------------------------------------------------------+
-        // |         |         |         |         |         |         |     |         |         |         |         |         |         |
-              &none     &none     &none     &none     &none     &none           &none     &none     &none     &none     &none     &none   
+        // |   ESC   |         |         |         |         |         |     |         |         |         |         |         |         |
+              &kp ESC     &none     &none     &none     &none     &none           &none     &none     &none     &none     &none     &none   
         // +-----------------------------------------------------------+     +-----------------------------------------------------------+
         // |         |         |         |         |         |         |     |         |   F7    |   F8    |   F9    |   F10   |         |
               &none     &none     &none     &none     &none     &none           &none     &kp F7    &kp F8    &kp F9    &kp F10   &none   
         // +-----------------------------------------------------------+     +-----------------------------------------------------------+
         // |         |         |         |         |         |         |     |         |   F4    |   F5    |   F6    |   F11   |         |
-              &none     &none     &none     &none     &none     &none           &none     &kp F4    &kp F5    &kp F6    &kp F11   &none   
+            &kp CAPS    &none     &none     &none     &none     &none           &none     &kp F4    &kp F5    &kp F6    &kp F11   &none   
         // +-----------------------------------------------------------+     +-----------------------------------------------------------+
         // |         |         |         |         |         |         |     |         |   F1    |   F2    |   F3    |   F12   |         |
               &none     &none     &none     &none     &none     &none           &none     &kp F1    &kp F2    &kp F3    &kp F12   &none   
@@ -3843,7 +3869,7 @@ macros {
             bindings = <
         // +-----------------------------------------------------------+     +-----------------------------------------------------------+
         // |         |         |         |         |         |         |     |         |         |         |         |         |         |
-              &none     &none     &none     &none     &none     &none           &none     &none     &none     &none     &none     &none   
+              &none     &none     &none     &none     &none     &none           &none     &none     &none     &none     &none     &none
         // +-----------------------------------------------------------+     +-----------------------------------------------------------+
         // |         |         |         |         |         |         |     |         |         |         |         |         |         |
               &none     &none     &none    &bl_clr  &bl_clra    &none           &none     &none    &bl_clr  &bl_clra    &none     &none   

@@ -27,6 +27,12 @@
 };
 
 / {
+    aliases {
+        osk54-red-led = &right_red_led;
+        osk54-green-led = &right_green_led;
+        osk54-blue-led = &right_blue_led;
+    };
+
     leds {
         compatible = "gpio-leds";
         right_blue_led: led_0 {
